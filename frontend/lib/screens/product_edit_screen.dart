@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../api/client.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
+import '../util/format.dart';
 import '../widgets/named_entity_field.dart';
 import '../widgets/prompt_validated.dart';
 import '../widgets/quantity_unit_field.dart';
@@ -41,7 +42,9 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
   late String? _barcode;
   bool _generatingQrLabel = false;
   late List<String> _extraBarcodes;
+  late Map<String, double> _extraBarcodeAmounts;
   late final TextEditingController _newBarcodeController;
+  late final TextEditingController _newBarcodeAmountController;
   bool _barcodeBusy = false;
 
   /// A synthetic `VORRAT-<id>` label (#105) has no manufacturer entry on
@@ -80,7 +83,9 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
     _selectedLocationId = p.defaultLocationId;
     _imageUrl = p.imageUrl;
     _extraBarcodes = List<String>.from(p.extraBarcodes);
+    _extraBarcodeAmounts = p.extraBarcodeAmounts;
     _newBarcodeController = TextEditingController();
+    _newBarcodeAmountController = TextEditingController();
   }
 
   @override
@@ -93,6 +98,7 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
     _expiringSoonDaysController.dispose();
     _defaultConsumeAmountController.dispose();
     _newBarcodeController.dispose();
+    _newBarcodeAmountController.dispose();
     super.dispose();
   }
 
@@ -312,11 +318,17 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
     setState(() => _barcodeBusy = true);
     final api = context.read<ApiClient>();
     try {
-      final updated = await api.addProductBarcode(widget.product.id, code);
+      final updated = await api.addProductBarcode(
+        widget.product.id,
+        code,
+        amount: double.tryParse(_newBarcodeAmountController.text.trim().replaceAll(',', '.')),
+      );
       if (!mounted) return;
       setState(() {
         _extraBarcodes = updated.extraBarcodes;
+        _extraBarcodeAmounts = updated.extraBarcodeAmounts;
         _newBarcodeController.clear();
+        _newBarcodeAmountController.clear();
       });
     } catch (e) {
       if (mounted) {
@@ -336,7 +348,10 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
     try {
       final updated = await api.removeProductBarcode(widget.product.id, code);
       if (!mounted) return;
-      setState(() => _extraBarcodes = updated.extraBarcodes);
+      setState(() {
+        _extraBarcodes = updated.extraBarcodes;
+        _extraBarcodeAmounts = updated.extraBarcodeAmounts;
+      });
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
@@ -436,7 +451,9 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
               children: [
                 for (final code in _extraBarcodes)
                   Chip(
-                    label: Text(code),
+                    label: Text(
+                      _extraBarcodeAmounts[code] == null ? code : '$code · ${formatAmount(_extraBarcodeAmounts[code]!)}',
+                    ),
                     onDeleted: _barcodeBusy ? null : () => _removeExtraBarcode(code),
                     deleteButtonTooltipMessage: l10n.removeBarcodeTooltip,
                   ),
@@ -453,6 +470,15 @@ class _ProductEditScreenState extends State<ProductEditScreen> {
                   onSubmitted: (_) {
                     if (!_barcodeBusy) _addExtraBarcode();
                   },
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 96,
+                child: TextField(
+                  controller: _newBarcodeAmountController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: l10n.barcodeAmountLabel),
                 ),
               ),
               IconButton(

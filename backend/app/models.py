@@ -86,6 +86,10 @@ class Product(Base):
     def extra_barcodes(self) -> list[str]:
         return [b.code for b in self.barcodes]
 
+    @property
+    def extra_barcode_amounts(self) -> dict[str, float]:
+        return {b.code: b.amount for b in self.barcodes if b.amount is not None}
+
 
 class ProductBarcode(Base):
     """A child table (#208) rather than widening `Product.barcode` to a list
@@ -99,6 +103,9 @@ class ProductBarcode(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     code: Mapped[str] = mapped_column(String, unique=True)
+    # How many `Product.quantity_unit` a pack with this code holds (#330), so
+    # scanning a 6-pack code prefills 6 instead of 1. NULL = no opinion.
+    amount: Mapped[float | None] = mapped_column(Float, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 

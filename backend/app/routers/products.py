@@ -325,7 +325,7 @@ def add_product_barcode(product_id: int, payload: ProductBarcodeCreate, db: Sess
     # to the wrong product.
     if _barcode_in_use(db, payload.code):
         raise HTTPException(409, "A product with this barcode already exists")
-    db.add(ProductBarcode(product_id=product_id, code=payload.code))
+    db.add(ProductBarcode(product_id=product_id, code=payload.code, amount=payload.amount))
     try:
         db.commit()
     except IntegrityError:

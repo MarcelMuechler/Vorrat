@@ -27,12 +27,15 @@ class FakeApiClient extends ApiClient {
 
   Product? product;
 
+  double? barcodeAmount;
+
   @override
   Future<BarcodeLookupResult> lookupBarcode(String code) async {
     if (offUnavailable) throw ApiException(503, '{"source": "none", "reason": "off_unreachable"}');
     return BarcodeLookupResult(
       source: 'local',
       localProduct: product ?? Product(id: 1, name: 'Jam', barcode: code),
+      barcodeAmount: barcodeAmount,
     );
   }
 
@@ -292,6 +295,19 @@ void main() {
     // Queued rather than shown as a raw error -- the pending-scans badge
     // (hidden while the queue is empty) now shows up with one entry.
     expect(find.text('1'), findsOneWidget);
+  });
+
+  testWidgets('Add mode prefills the amount from a pack-size barcode (#330)', (tester) async {
+    final api = FakeApiClient(SettingsProvider())..barcodeAmount = 6;
+    await tester.pumpWidget(_wrap(api));
+    await tester.pumpAndSettle();
+    await _enterBarcode(tester, '1234567890123');
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(api.addStockCalls.single['amount'], 6.0);
   });
 
   testWidgets('Add mode shows an inline sheet for a known product, no navigation', (tester) async {

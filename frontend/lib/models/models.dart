@@ -37,6 +37,8 @@ class Product {
   // different pack size or a regional/reprinted barcode for the same item --
   // beyond the single primary [barcode] above.
   final List<String> extraBarcodes;
+  /// Pack size per alternate code (#330); codes without one are absent.
+  final Map<String, double> extraBarcodeAmounts;
   final String name;
   final String? imageUrl;
   final int? categoryId;
@@ -65,6 +67,7 @@ class Product {
     required this.name,
     this.barcode,
     this.extraBarcodes = const [],
+    this.extraBarcodeAmounts = const {},
     this.imageUrl,
     this.categoryId,
     this.categoryName,
@@ -83,6 +86,9 @@ class Product {
         id: json['id'],
         barcode: json['barcode'],
         extraBarcodes: (json['extra_barcodes'] as List?)?.cast<String>() ?? const [],
+        extraBarcodeAmounts: ((json['extra_barcode_amounts'] as Map?) ?? const {}).map(
+          (k, v) => MapEntry(k as String, (v as num).toDouble()),
+        ),
         name: json['name'],
         imageUrl: json['image_url'],
         categoryId: json['category_id'],

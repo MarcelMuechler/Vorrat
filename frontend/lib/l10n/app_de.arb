@@ -166,6 +166,7 @@
   "extraBarcodesLabel": "Alternative Barcodes",
   "extraBarcodesHint": "Weitere Codes (z. B. eine andere Packungsgröße), die ebenfalls zu diesem Produkt gescannt werden sollen",
   "addBarcodeTooltip": "Barcode hinzufügen",
+  "barcodeAmountLabel": "Packungsgröße",
   "removeBarcodeTooltip": "Barcode entfernen",
 
   "deleteProductTitle": "Produkt löschen?",

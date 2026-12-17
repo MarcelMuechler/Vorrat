@@ -10,8 +10,10 @@ class BarcodeLookupResult {
   final String source; // local | off | none
   final Product? localProduct;
   final ProductPrefill? prefill;
+  /// Pack size of the scanned alternate code, if it has one (#330).
+  final double? barcodeAmount;
 
-  BarcodeLookupResult({required this.source, this.localProduct, this.prefill});
+  BarcodeLookupResult({required this.source, this.localProduct, this.prefill, this.barcodeAmount});
 }
 
 /// Thrown for any non-2xx response so callers' try/catch actually sees
@@ -278,8 +280,8 @@ class ApiClient {
   /// [lookupBarcode] on that code resolves to this same product instead of
   /// offering to create a duplicate. Throws [ApiException] (409) if the code
   /// is already used as this or another product's barcode.
-  Future<Product> addProductBarcode(int id, String code) async {
-    final res = await _post('/api/products/$id/barcodes', {'code': code});
+  Future<Product> addProductBarcode(int id, String code, {double? amount}) async {
+    final res = await _post('/api/products/$id/barcodes', {'code': code, 'amount': ?amount});
     return Product.fromJson(jsonDecode(res.body));
   }
 
@@ -558,7 +560,11 @@ class ApiClient {
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     final source = body['source'] as String;
     if (source == 'local') {
-      return BarcodeLookupResult(source: source, localProduct: Product.fromJson(body['product']));
+      return BarcodeLookupResult(
+        source: source,
+        localProduct: Product.fromJson(body['product']),
+        barcodeAmount: (body['barcode_amount'] as num?)?.toDouble(),
+      );
     }
     return BarcodeLookupResult(source: source, prefill: ProductPrefill.fromJson(body['product']));
   }

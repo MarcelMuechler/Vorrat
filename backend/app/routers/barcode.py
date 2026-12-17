@@ -14,6 +14,7 @@ router = APIRouter(prefix="/api/barcode", tags=["barcode"])
 async def lookup_barcode(code: str, db: Session = Depends(get_db)):
     code = normalize_barcode(code) or code
     product = db.query(Product).filter(Product.barcode == code).first()
+    amount = None
     if not product:
         # Fall back to a product's alternate/extra codes (#208) -- e.g. a
         # different pack size or a regional/reprinted barcode for the same
@@ -21,8 +22,9 @@ async def lookup_barcode(code: str, db: Session = Depends(get_db)):
         extra = db.query(ProductBarcode).filter(ProductBarcode.code == code).first()
         if extra:
             product = db.get(Product, extra.product_id)
+            amount = extra.amount
     if product:
-        return {"source": "local", "product": ProductRead.model_validate(product)}
+        return {"source": "local", "product": ProductRead.model_validate(product), "barcode_amount": amount}
 
     try:
         off_product = await lookup_off(code)
