@@ -167,6 +167,11 @@
   "extraBarcodesHint": "Weitere Codes (z. B. eine andere Packungsgröße), die ebenfalls zu diesem Produkt gescannt werden sollen",
   "addBarcodeTooltip": "Barcode hinzufügen",
   "barcodeAmountLabel": "Packungsgröße",
+  "offSearchTitle": "Nicht gefunden. Bei Open Food Facts suchen?",
+  "offSearchHint": "Produktname",
+  "offSearchFailed": "Open Food Facts ist nicht erreichbar.",
+  "offSearchNoResults": "Keine Treffer.",
+  "offSearchManual": "Manuell eingeben",
   "removeBarcodeTooltip": "Barcode entfernen",
 
   "deleteProductTitle": "Produkt löschen?",

@@ -15,6 +15,7 @@ from app.routers import (
     categories,
     consumption_log,
     locations,
+    off,
     products,
     settings,
     shopping_list,
@@ -53,6 +54,7 @@ app.include_router(categories.router)
 app.include_router(products.router)
 app.include_router(stock.router)
 app.include_router(barcode.router)
+app.include_router(off.router)
 app.include_router(settings.router)
 app.include_router(consumption_log.router)
 app.include_router(stats.router)
