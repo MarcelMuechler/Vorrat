@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.3.0](https://github.com/MarcelMuechler/Vorrat/compare/v1.2.1...v1.3.0) (2026-12-17)
+
+
+### Features
+
+* offer an Open Food Facts name search when a scanned barcode is unknown ([6893a3d](https://github.com/MarcelMuechler/Vorrat/commit/6893a3dd064731cc7348deb3ad87ea8f0d0bad2a)), closes [#337](https://github.com/MarcelMuechler/Vorrat/issues/337)
+* per-barcode pack size so alternate codes add the right amount ([0760772](https://github.com/MarcelMuechler/Vorrat/commit/0760772b46ad0903716b06d9c5c5f475ad101d0e)), closes [#330](https://github.com/MarcelMuechler/Vorrat/issues/330)
+* stock-take flow that corrects drifted amounts without counting as waste ([57d8b7c](https://github.com/MarcelMuechler/Vorrat/commit/57d8b7c6a7e165a85344549835c9e41374eb1346)), closes [#336](https://github.com/MarcelMuechler/Vorrat/issues/336)
+
+
+### Bug Fixes
+
+* **backend:** derive the upload extension without indexing by the client content type ([bbb0fed](https://github.com/MarcelMuechler/Vorrat/commit/bbb0fedf58c10fd55ce3f1e4b7447c8072c5cd56))
+* **backend:** write uploaded and cached product images through one path-guarded helper ([a8f4645](https://github.com/MarcelMuechler/Vorrat/commit/a8f46451dcd7b24d6a29341103dfea8a5d4a54be))
+* **deps:** update backend dependencies, including mako (Dependabot alert 1) ([3c25e2a](https://github.com/MarcelMuechler/Vorrat/commit/3c25e2adbec3e35c306956fb8705154906970763))
+
 ## [1.2.1](https://github.com/MarcelMuechler/Vorrat/compare/v1.2.0...v1.2.1) (2026-12-17)
 
 
