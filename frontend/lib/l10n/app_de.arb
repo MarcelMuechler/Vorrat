@@ -172,6 +172,9 @@
   "offSearchFailed": "Open Food Facts ist nicht erreichbar.",
   "offSearchNoResults": "Keine Treffer.",
   "offSearchManual": "Manuell eingeben",
+  "stockTakeTitle": "Inventur",
+  "correctionLabel": "Korrektur",
+  "stockTakeSaved": "{count, plural, =1{1 Produkt aktualisiert} other{{count} Produkte aktualisiert}}",
   "removeBarcodeTooltip": "Barcode entfernen",
 
   "deleteProductTitle": "Produkt löschen?",

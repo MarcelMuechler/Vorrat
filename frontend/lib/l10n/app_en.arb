@@ -280,6 +280,12 @@
   "offSearchFailed": "Open Food Facts couldn't be reached.",
   "offSearchNoResults": "No matches.",
   "offSearchManual": "Enter manually",
+  "stockTakeTitle": "Stock take",
+  "correctionLabel": "Correction",
+  "stockTakeSaved": "{count, plural, =1{1 product updated} other{{count} products updated}}",
+  "@stockTakeSaved": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "removeBarcodeTooltip": "Remove barcode",
 
   "deleteProductTitle": "Delete product?",

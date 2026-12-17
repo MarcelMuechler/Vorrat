@@ -202,7 +202,7 @@ class ConsumptionLog(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     amount: Mapped[float] = mapped_column(Float)
-    reason: Mapped[str] = mapped_column(String)  # "used" | "spoiled"
+    reason: Mapped[str] = mapped_column(String)  # "used" | "spoiled" | "correction" (stock-take, #336)
     # Snapshotted from Product.quantity_unit at write time (not read live via
     # the relationship) so a later unit change on the product doesn't
     # retroactively reinterpret historic log rows. Nullable because rows
