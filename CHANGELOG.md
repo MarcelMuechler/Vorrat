@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/MarcelMuechler/Vorrat/compare/v1.2.0...v1.2.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** bump certifi to fix CVE-2026-144304 ([bcc0460](https://github.com/MarcelMuechler/Vorrat/commit/bcc04601ba8b24cbaa306ac202e2507fda9c128c))
+
 ## [1.2.0](https://github.com/MarcelMuechler/Vorrat/compare/v1.1.0...v1.2.0) (2026-07-27)
 
 
