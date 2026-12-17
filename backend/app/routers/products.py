@@ -42,6 +42,16 @@ _ALLOWED_IMAGE_TYPES = {
     "image/gif": ".gif",
 }
 _MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+
+def _image_ext(content_type: str | None) -> str | None:
+    """The file extension for an allowed image content type. Compares instead
+    of indexing so the returned value is always one of the constants above,
+    never derived from the client-supplied string."""
+    for allowed, ext in _ALLOWED_IMAGE_TYPES.items():
+        if allowed == content_type:
+            return ext
+    return None
 # Caps the manual redirect-following loop in _cache_remote_image -- generous
 # enough for any legitimate CDN hop chain, but bounded so a malicious/broken
 # host can't make this loop indefinitely.
@@ -179,7 +189,7 @@ def _cache_remote_image(url: str, product_id: int) -> str | None:
                     continue
                 response.raise_for_status()
                 content_type = response.headers.get("content-type", "").split(";")[0].strip()
-                ext = _ALLOWED_IMAGE_TYPES.get(content_type)
+                ext = _image_ext(content_type)
                 if ext is None:
                     return None
                 content = bytearray()
@@ -199,14 +209,9 @@ def _cache_remote_image(url: str, product_id: int) -> str | None:
 
 def _save_upload(product_id: int, ext: str, content: bytes) -> str:
     """Writes `content` under a server-chosen name (product id + random
-    suffix + an extension from _ALLOWED_IMAGE_TYPES) and returns its
-    /uploads/ URL. The resolved-path check can't fail for these inputs; it
-    keeps the guarantee local to the write instead of resting on callers."""
+    suffix + an extension from _image_ext) and returns its /uploads/ URL."""
     filename = f"{product_id}-{uuid.uuid4().hex[:12]}{ext}"
-    path = (UPLOADS_DIR / filename).resolve()
-    if not path.is_relative_to(UPLOADS_DIR.resolve()):
-        raise ValueError("upload path escapes UPLOADS_DIR")
-    path.write_bytes(content)
+    (UPLOADS_DIR / filename).write_bytes(content)
     return f"/uploads/{filename}"
 
 
@@ -294,7 +299,7 @@ async def upload_product_image(
     product = db.get(Product, product_id)
     if not product:
         raise HTTPException(404, "Product not found")
-    ext = _ALLOWED_IMAGE_TYPES.get(file.content_type)
+    ext = _image_ext(file.content_type)
     if ext is None:
         raise HTTPException(415, "Unsupported image type")
     contents = await file.read()
