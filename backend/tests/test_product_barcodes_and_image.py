@@ -150,3 +150,21 @@ def test_deleting_a_product_removes_its_uploaded_photo(client, tmp_path):
     client.delete(f"/api/products/{product['id']}")
 
     assert not (tmp_path / "uploads" / image_url.removeprefix("/uploads/")).exists()
+
+
+def test_alternate_barcode_amount_is_returned_on_lookup(client):
+    """#330: a pack-size code reports its amount; codes without one don't."""
+    product = _product(client, "Cola", barcode="111")
+    client.post(f"/api/products/{product['id']}/barcodes", json={"code": "222", "amount": 6})
+    client.post(f"/api/products/{product['id']}/barcodes", json={"code": "333"})
+
+    assert client.get("/api/products/%d" % product["id"]).json()["extra_barcode_amounts"] == {"222": 6}
+    assert client.get("/api/barcode/222").json()["barcode_amount"] == 6
+    assert client.get("/api/barcode/333").json()["barcode_amount"] is None
+    assert client.get("/api/barcode/111").json()["barcode_amount"] is None
+
+
+def test_alternate_barcode_amount_must_be_positive(client):
+    product = _product(client, "Cola")
+    r = client.post(f"/api/products/{product['id']}/barcodes", json={"code": "222", "amount": 0})
+    assert r.status_code == 422

@@ -274,6 +274,7 @@
   "extraBarcodesLabel": "Alternate barcodes",
   "extraBarcodesHint": "Other codes (e.g. a different pack size) that should also scan to this product",
   "addBarcodeTooltip": "Add barcode",
+  "barcodeAmountLabel": "Pack size",
   "removeBarcodeTooltip": "Remove barcode",
 
   "deleteProductTitle": "Delete product?",

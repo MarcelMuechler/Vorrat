@@ -156,7 +156,7 @@ class _ScanScreenState extends State<ScanScreen> {
           // out for someone unloading a full grocery haul. Unknown barcodes
           // still need the full ProductDetailScreen form below, since there's
           // a whole product to create first.
-          final added = await AddBatchSheet.show(context, existing);
+          final added = await AddBatchSheet.show(context, existing, initialAmount: result.barcodeAmount);
           if (!mounted) return;
           if (added == true) {
             ScaffoldMessenger.of(context).showSnackBar(

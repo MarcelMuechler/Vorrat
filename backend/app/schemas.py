@@ -73,6 +73,7 @@ class ProductRead(BaseModel):
     id: int
     barcode: str | None
     extra_barcodes: list[str]
+    extra_barcode_amounts: dict[str, float]
     name: str
     image_url: str | None
     category_id: int | None
@@ -97,6 +98,7 @@ class ProductMerge(BaseModel):
 
 class ProductBarcodeCreate(BaseModel):
     code: str = Field(min_length=1)
+    amount: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
     _normalize_barcode = field_validator("code", mode="before")(normalize_barcode)
 
