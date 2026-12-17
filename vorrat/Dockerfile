@@ -16,7 +16,7 @@ RUN cd /src && flutter build web --base-href=/__INGRESS_BASE__/
 # uv's official distroless image ships a statically-linked (musl-compatible)
 # binary — copying just the executable out of it is the documented way to
 # add uv to another base image.
-FROM ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 # Resolve the locked backend dependency set into a venv. This stage is based
 # on the *same* Alpine image as the runtime stage below so the venv's
