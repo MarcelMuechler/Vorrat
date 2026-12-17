@@ -194,8 +194,19 @@ def _cache_remote_image(url: str, product_id: int) -> str | None:
             return None
     except (httpx.HTTPError, _UnsafeRedirectTargetError):
         return None
+    return _save_upload(product_id, ext, bytes(content))
+
+
+def _save_upload(product_id: int, ext: str, content: bytes) -> str:
+    """Writes `content` under a server-chosen name (product id + random
+    suffix + an extension from _ALLOWED_IMAGE_TYPES) and returns its
+    /uploads/ URL. The resolved-path check can't fail for these inputs; it
+    keeps the guarantee local to the write instead of resting on callers."""
     filename = f"{product_id}-{uuid.uuid4().hex[:12]}{ext}"
-    (UPLOADS_DIR / filename).write_bytes(content)
+    path = (UPLOADS_DIR / filename).resolve()
+    if not path.is_relative_to(UPLOADS_DIR.resolve()):
+        raise ValueError("upload path escapes UPLOADS_DIR")
+    path.write_bytes(content)
     return f"/uploads/{filename}"
 
 
@@ -291,8 +302,6 @@ async def upload_product_image(
         raise HTTPException(422, "Empty file")
     if len(contents) > _MAX_IMAGE_BYTES:
         raise HTTPException(413, "Image too large")
-    filename = f"{product_id}-{uuid.uuid4().hex[:12]}{ext}"
-    (UPLOADS_DIR / filename).write_bytes(contents)
     # A previous upload for this product, if any, is now unreferenced --
     # clean it up so repeated re-uploads don't silently accumulate orphaned
     # files on disk. Only ever removes files inside UPLOADS_DIR (never a
@@ -303,7 +312,7 @@ async def upload_product_image(
     # is written (e.g. ApiClient._uri's '/api/...' call sites) -- the
     # frontend's own base-relative resolution strips it before use, the same
     # way it does for API paths, so this stays correct under HA Ingress.
-    product.image_url = f"/uploads/{filename}"
+    product.image_url = _save_upload(product_id, ext, contents)
     db.commit()
     _delete_local_upload(old_url)
     db.refresh(product)
