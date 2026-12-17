@@ -14,6 +14,7 @@ import '../state/stock_provider.dart';
 import '../util/format.dart';
 import '../util/secure_context.dart';
 import '../widgets/add_batch_sheet.dart';
+import '../widgets/off_search_dialog.dart';
 import 'pending_scans_screen.dart';
 import 'product_detail_screen.dart';
 import 'scan_history_screen.dart';
@@ -164,8 +165,16 @@ class _ScanScreenState extends State<ScanScreen> {
             );
           }
         } else {
+          var prefill = result.prefill;
+          if (prefill == null) {
+            // Genuine miss: the product may be on OFF under another code, so
+            // offer a name search before the blank form (#337).
+            final choice = await OffSearchDialog.show(context, code);
+            if (!mounted || choice == null) return;
+            prefill = choice.prefill;
+          }
           await Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => ProductDetailScreen(barcode: code, prefill: result.prefill)),
+            MaterialPageRoute(builder: (_) => ProductDetailScreen(barcode: code, prefill: prefill)),
           );
         }
       } else {

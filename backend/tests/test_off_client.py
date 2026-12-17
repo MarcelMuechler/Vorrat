@@ -136,3 +136,26 @@ def test_lookup_raises_on_error_and_never_caches_it(monkeypatch):
     with pytest.raises(OffLookupError):
         asyncio.run(off_client.lookup_off("333"))
     assert "333" not in off_client._CACHE
+
+
+def test_search_off_maps_hits_and_drops_nameless_ones(monkeypatch):
+    async def _stub(url, params=None):
+        assert params["q"] == "nutella"
+        return {"hits": [
+            {"code": "1", "product_name": "Nutella", "categories": ["en:chocolate-spreads"], "image_front_small_url": "u"},
+            {"code": "2"},
+        ]}
+
+    monkeypatch.setattr(off_client, "_get_json", _stub)
+    assert asyncio.run(off_client.search_off("nutella")) == [
+        {"name": "Nutella", "category": "Chocolate spreads", "image_url": "u"}
+    ]
+
+
+def test_search_off_raises_when_unreachable(monkeypatch):
+    async def _boom(url, params=None):
+        raise off_client.httpx.ConnectError("down")
+
+    monkeypatch.setattr(off_client, "_get_json", _boom)
+    with pytest.raises(OffLookupError):
+        asyncio.run(off_client.search_off("nutella"))

@@ -122,8 +122,8 @@ async def lookup_off(barcode: str) -> dict | None:
     return result
 
 
-async def _request_off(barcode: str) -> dict:
-    """A single OFF request attempt. Raises httpx.HTTPError/ValueError on failure."""
+async def _get_json(url: str, params: dict | None = None) -> dict:
+    """A single GET attempt. Raises httpx.HTTPError/ValueError on failure."""
     if _client is None:
         # Not initialized (init_client() wasn't called, e.g. lifespan didn't
         # run) or already closed. Raise an httpx.HTTPError subclass rather
@@ -131,18 +131,25 @@ async def _request_off(barcode: str) -> dict:
         # handling (and lookup_off's OffLookupError contract for genuine
         # connectivity failures) still applies.
         raise httpx.ConnectError("OFF HTTP client not initialized")
-    url = f"{settings.off_base_url}/api/v2/product/{quote(barcode, safe='')}.json"
     headers = {"User-Agent": settings.off_user_agent}
-    response = await _client.get(url, headers=headers)
+    response = await _client.get(url, params=params, headers=headers)
     response.raise_for_status()
     return response.json()
 
 
-async def _fetch_off(barcode: str) -> dict | None | object:
+async def _request_off(barcode: str) -> dict:
+    """A single OFF product request attempt."""
+    return await _get_json(f"{settings.off_base_url}/api/v2/product/{quote(barcode, safe='')}.json")
+
+
+async def _with_retries(attempt_fn) -> dict | None | object:
+    """Runs `attempt_fn` (one request attempt) under the shared retry policy.
+    Returns its parsed JSON, None for a genuine miss/unparseable answer, or
+    _ERROR if OFF couldn't be reached at all."""
     data = None
     for attempt in range(_MAX_ATTEMPTS):
         try:
-            data = await _request_off(barcode)
+            data = await attempt_fn()
             break
         except httpx.HTTPStatusError as exc:
             # A genuine 4xx like 404 "not found" is a clean answer, not a
@@ -170,6 +177,13 @@ async def _fetch_off(barcode: str) -> dict | None | object:
             if attempt == _MAX_ATTEMPTS - 1:
                 return _ERROR
         await asyncio.sleep(_RETRY_BACKOFF_SECONDS[attempt])
+    return data
+
+
+async def _fetch_off(barcode: str) -> dict | None | object:
+    data = await _with_retries(lambda: _request_off(barcode))
+    if data is None or data is _ERROR:
+        return data
 
     if data.get("status") != 1:
         return None
@@ -198,3 +212,30 @@ async def _fetch_off(barcode: str) -> dict | None | object:
         "amount": float(amount) if amount else None,
         "quantity_unit": quantity_unit,
     }
+
+
+async def search_off(query: str, limit: int = 10) -> list[dict]:
+    """Free-text product search on Open Food Facts, for when a barcode scan
+    misses but the product may be listed under another code (#337). Uses
+    OFF's separate search service -- the classic /api/v2/search has no name
+    search. Returns Product-prefill-shaped dicts (no `barcode`: the caller
+    keeps the scanned code). Raises OffLookupError if OFF can't be reached.
+    Not cached: free-text queries rarely repeat."""
+    params = {
+        "q": query,
+        "page_size": limit,
+        "fields": "code,product_name,categories,image_front_small_url",
+    }
+    data = await _with_retries(lambda: _get_json(f"{settings.off_search_url}/search", params))
+    if data is _ERROR:
+        raise OffLookupError(f"Open Food Facts search failed for {query!r}")
+    results = []
+    for hit in (data or {}).get("hits", []):
+        name = hit.get("product_name")
+        if not name:
+            continue
+        tags = hit.get("categories") or []
+        # Tags look like "en:chocolate-spreads"; show "Chocolate spreads".
+        category = tags[0].split(":", 1)[-1].replace("-", " ").capitalize() if tags else None
+        results.append({"name": name, "category": category, "image_url": hit.get("image_front_small_url")})
+    return results

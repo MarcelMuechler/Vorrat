@@ -275,6 +275,11 @@
   "extraBarcodesHint": "Other codes (e.g. a different pack size) that should also scan to this product",
   "addBarcodeTooltip": "Add barcode",
   "barcodeAmountLabel": "Pack size",
+  "offSearchTitle": "Not found. Search Open Food Facts?",
+  "offSearchHint": "Product name",
+  "offSearchFailed": "Open Food Facts couldn't be reached.",
+  "offSearchNoResults": "No matches.",
+  "offSearchManual": "Enter manually",
   "removeBarcodeTooltip": "Remove barcode",
 
   "deleteProductTitle": "Delete product?",

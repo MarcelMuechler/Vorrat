@@ -548,6 +548,16 @@ class ApiClient {
     return list.map((e) => ShoppingListItem.fromJson(e)).toList();
   }
 
+  /// Open Food Facts name search (#337). Each result is a prefill keyed to
+  /// [barcode], the code that was scanned, so saving it makes the next scan
+  /// resolve locally.
+  Future<List<ProductPrefill>> searchOff(String query, String barcode) async {
+    final res = await _get('/api/off/search', {'q': query});
+    return (jsonDecode(res.body) as List)
+        .map((e) => ProductPrefill.fromJson({...e as Map<String, dynamic>, 'barcode': barcode}))
+        .toList();
+  }
+
   Future<BarcodeLookupResult> lookupBarcode(String code) async {
     // Deliberately bypasses [_get]: a 404 here is a genuine "no such
     // barcode" answer to act on, not a failure to throw for. Every other
