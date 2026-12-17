@@ -354,6 +354,11 @@ class ApiClient {
     return list.map((e) => StockItem.fromJson(e)).toList();
   }
 
+  /// Stock-take (#336): each `{product_id, amount}` sets that product's total.
+  Future<void> stockTake(List<Map<String, dynamic>> items) async {
+    await _post('/api/stock/inventory', items);
+  }
+
   Future<void> addStock(Map<String, dynamic> payload) async {
     await _post('/api/stock', payload);
   }

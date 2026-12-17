@@ -120,14 +120,16 @@ class _ConsumptionHistoryScreenState extends State<ConsumptionHistoryScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final reason in <String?>[null, 'used', 'spoiled'])
+                  for (final reason in <String?>[null, 'used', 'spoiled', 'correction'])
                     ChoiceChip(
                       label: Text(
                         reason == null
                             ? l10n.historyReasonAll
                             : reason == 'used'
                                 ? l10n.usedLabel
-                                : l10n.spoiledLabel,
+                                : reason == 'spoiled'
+                                    ? l10n.spoiledLabel
+                                    : l10n.correctionLabel,
                       ),
                       selected: _reason == reason,
                       onSelected: (_) => setState(() => _reason = reason),
@@ -215,7 +217,13 @@ class _ConsumptionHistoryScreenState extends State<ConsumptionHistoryScreen> {
               if (entry.quantityUnit != null) entry.quantityUnit!,
             ].join(' '),
           ),
-          trailing: Text(spoiled ? l10n.spoiledLabel : l10n.usedLabel),
+          trailing: Text(
+            spoiled
+                ? l10n.spoiledLabel
+                : entry.reason == 'correction'
+                    ? l10n.correctionLabel
+                    : l10n.usedLabel,
+          ),
         ),
       );
     }

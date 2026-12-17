@@ -205,6 +205,17 @@ class StockImportResult(BaseModel):
     errors: list[StockImportRowError]
 
 
+class InventoryItem(BaseModel):
+    product_id: int
+    amount: float = Field(ge=0, allow_inf_nan=False)
+
+
+class InventoryResult(BaseModel):
+    product_id: int
+    previous_amount: float
+    amount: float
+
+
 class ConsumptionLogRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

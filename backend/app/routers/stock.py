@@ -19,6 +19,8 @@ from app.schemas import (
     BulkStockEntryIds,
     BulkStockMove,
     BulkStockMoveResult,
+    InventoryItem,
+    InventoryResult,
     StockConsumeResult,
     StockEntryConsume,
     StockEntryCreate,
@@ -538,6 +540,57 @@ def _get_entries_or_404(db: Session, entry_ids: list[int]) -> list[StockEntry]:
 # matched), "/{entry_id}/consume" would otherwise greedily match
 # "/bulk/consume" too and fail with a 422 (can't parse "bulk" as int) instead
 # of falling through to the route actually meant to handle it.
+@router.post("/inventory", response_model=list[InventoryResult])
+def stock_take(items: list[InventoryItem], db: Session = Depends(get_db)):
+    """Stock-take (#336): sets each product's total to the stated amount.
+    A shortfall is consumed from the soonest-expiring batches with
+    reason="correction" (kept out of the waste numbers, but still in the
+    log); a surplus becomes a new batch using the product's default
+    best-before. One transaction -- any unknown product rejects the lot."""
+    if len({i.product_id for i in items}) != len(items):
+        raise HTTPException(422, "Duplicate product in stock-take")
+    results = []
+    for item in items:
+        product = db.get(Product, item.product_id)
+        if not product:
+            raise HTTPException(404, f"Product {item.product_id} not found")
+        entries = sorted(
+            db.query(StockEntry).filter(StockEntry.product_id == product.id).all(),
+            key=lambda e: (
+                (d := _effective_expiry(e.best_before_date, e.opened_at, product.default_open_shelf_life_days))
+                is None,
+                d or date.max,
+            ),
+        )
+        previous = sum(e.amount for e in entries)
+        diff = item.amount - previous
+        if diff > 1e-9:
+            bb = (
+                date.today() + timedelta(days=product.default_best_before_days)
+                if product.default_best_before_days is not None and not product.does_not_spoil
+                else None
+            )
+            db.add(
+                StockEntry(
+                    product_id=product.id,
+                    location_id=product.default_location_id,
+                    amount=diff,
+                    best_before_date=bb,
+                )
+            )
+        else:
+            shortfall = -diff
+            for entry in entries:
+                if shortfall <= 1e-9:
+                    break
+                take = min(entry.amount, shortfall)
+                _consume_entry(db, entry, take, "correction")
+                shortfall -= take
+        results.append(InventoryResult(product_id=product.id, previous_amount=previous, amount=item.amount))
+    db.commit()
+    return results
+
+
 @router.post("/bulk/consume", response_model=BulkStockConsumeResult)
 def bulk_consume_stock(payload: BulkStockConsume, db: Session = Depends(get_db)):
     """Fully consumes every listed entry (its whole remaining amount), each

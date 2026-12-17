@@ -15,6 +15,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/stock_item_actions.dart';
 import '../widgets/undo_snackbar.dart';
 import 'consumption_history_screen.dart';
+import 'stock_take_screen.dart';
 import 'product_batches_screen.dart';
 import 'product_detail_screen.dart';
 import 'settings_screen.dart';
@@ -464,6 +465,13 @@ class _StockOverviewScreenState extends State<StockOverviewScreen> {
           tooltip: l10n.consumptionHistoryTitle,
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const ConsumptionHistoryScreen()),
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.fact_check_outlined),
+          tooltip: l10n.stockTakeTitle,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const StockTakeScreen()),
           ),
         ),
         PopupMenuButton<StockSort>(
