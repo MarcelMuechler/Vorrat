@@ -10,7 +10,7 @@ dependencies = [
     "alembic",
     "httpx",
     "pydantic-settings",
-    "python-multipart>=0.0.32",
+    "python-multipart>=0.0.37",
 ]
 
 [build-system]
